@@ -1,0 +1,203 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MagicPad film</title>
+<style>
+@font-face { font-family: Outfit; src: url(fonts/outfit.ttf); font-weight: 100 900; }
+@font-face { font-family: Figtree; src: url(fonts/figtree.ttf); font-weight: 300 900; }
+:root {
+  --violet: #5B34E6; --violet-deep: #3B1FB0; --violet-soft: #E5DEFF; --lime: #D3F36B; --lime-ink: #1E2A00;
+  --pink: #FFD8E6; --ink: #1C1826; --muted: #5F5870; --paper: #FCF8FF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0E0C14; }
+body { font-family: Figtree, sans-serif; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+.layer { position: absolute; inset: 0; }
+.abs { position: absolute; }
+.display { font-family: Outfit, sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; }
+
+/* backgrounds */
+#bgmac img { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; object-fit: cover; filter: blur(6px); }
+#bgmac .shade { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, rgba(14,12,20,.35), rgba(14,12,20,.86)); }
+#bglight { background: var(--paper); }
+#bglight .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; }
+#bgviolet { background: radial-gradient(90% 80% at 50% 45%, #6B45F0, #4A25C9 70%, #3B1FB0); }
+
+/* phone mockup */
+.phone { position: absolute; width: 432px; height: 908px; border-radius: 66px; background: #111016; padding: 12px;
+  box-shadow: inset 0 0 0 2px #2E2A38, inset 0 0 0 5px #0B0A10, 0 60px 120px rgba(20, 8, 70, .35), 0 18px 40px rgba(20, 8, 70, .25); }
+.phone .screen { position: relative; width: 100%; height: 100%; border-radius: 55px; overflow: hidden; background: #fff; }
+.phone .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.phone .cam { position: absolute; top: 30px; left: 50%; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: #050407; box-shadow: inset 0 0 0 3px #15131b; }
+.phone.land { width: 908px; height: 432px; }
+.phone.land .cam { top: 50%; left: 30px; margin: -7.5px 0 0 0; }
+.tip { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(211,243,107,.95) 0 34%, rgba(211,243,107,.35) 35% 60%, rgba(211,243,107,0) 61%); }
+.ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid var(--lime); }
+
+/* text */
+.hook { left: 0; right: 0; text-align: center; color: #fff; font-size: 104px; }
+.hook em { font-style: normal; color: var(--lime); }
+.kicker { font-family: Figtree; font-weight: 700; font-size: 26px; letter-spacing: .02em; color: var(--violet); }
+.step { display: flex; align-items: center; gap: 28px; }
+.step .num { width: 76px; height: 76px; border-radius: 50%; background: var(--violet); color: #fff; font-family: Outfit; font-weight: 600; font-size: 38px; display: grid; place-items: center; flex: none; }
+.step .t { font-family: Outfit; font-weight: 600; font-size: 52px; letter-spacing: -0.03em; color: var(--ink); line-height: 1.05; }
+.step .s { font-size: 26px; color: var(--muted); margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 12px; padding: 16px 28px; border-radius: 999px; font-weight: 700; font-size: 26px; white-space: nowrap; }
+
+/* mac dialog */
+.alert { width: 560px; padding: 40px 40px 32px; border-radius: 30px; background: rgba(250, 248, 255, .97); text-align: center;
+  box-shadow: 0 40px 100px rgba(30, 10, 80, .28), 0 0 0 1px rgba(0,0,0,.06); }
+.alert h3 { font-family: Figtree; font-weight: 800; font-size: 28px; color: var(--ink); margin-top: 20px; line-height: 1.25; }
+.alert p { font-size: 22px; color: var(--muted); margin-top: 12px; line-height: 1.4; }
+.alert .code { font-family: Outfit; font-weight: 600; font-size: 64px; letter-spacing: .04em; color: var(--ink); margin-top: 8px; }
+.alert .btns { display: flex; gap: 14px; margin-top: 26px; }
+.alert .btn { flex: 1; padding: 16px 0; border-radius: 14px; font-weight: 700; font-size: 24px; }
+.alert .deny { background: #E9E4F2; color: var(--ink); }
+.alert .allow { background: #2F6BFF; color: #fff; }
+
+/* gesture scene: an abstract Mac window */
+.mac { left: 160px; top: 110px; width: 1040px; height: 600px; overflow: hidden; border-radius: 22px; }
+.win { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #F7F4FC; box-shadow: 0 50px 120px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); }
+.win .bar { height: 52px; background: #ECE7F5; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+.win .bar i { width: 15px; height: 15px; border-radius: 50%; display: block; }
+.win .bar .url { margin-left: 160px; width: 460px; height: 30px; border-radius: 9px; background: #fff; }
+.win .view { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow: hidden; }
+.doc { position: absolute; left: 90px; right: 90px; top: 40px; transform-origin: 50% 30%; }
+.doc .h { height: 46px; width: 52%; border-radius: 12px; background: var(--ink); opacity: .9; }
+.doc .line { height: 16px; border-radius: 8px; background: #D9D2E6; margin-top: 18px; }
+.doc .card { margin-top: 30px; height: 330px; border-radius: 22px; background: var(--violet) center/cover no-repeat; }
+.ghost { position: absolute; border-radius: 18px; background: rgba(247,244,252,.9); box-shadow: 0 30px 80px rgba(0,0,0,.4); overflow: hidden; }
+.ghost .bar { height: 30px; background: #ECE7F5; }
+.cursor { position: absolute; width: 34px; height: 48px; left: 0; top: 0; }
+.glabel .t { font-family: Outfit; font-weight: 600; font-size: 64px; letter-spacing: -0.035em; color: #fff; line-height: 1.02; }
+.glabel .s { font-size: 28px; color: #CFC6E8; margin-top: 14px; }
+.space2 { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: var(--violet) center/cover no-repeat; box-shadow: 0 50px 120px rgba(0,0,0,.45); }
+
+.logo { position: absolute; }
+.end-url { font-family: Outfit; font-weight: 500; font-size: 40px; color: #fff; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="bgmac"><img id="bgimg"><div class="shade"></div></div>
+  <div class="layer" id="bglight">
+    <div class="blob" id="blob1" style="width:700px;height:700px;background:#D3F36B;left:-160px;top:520px"></div>
+    <div class="blob" id="blob2" style="width:800px;height:800px;background:#C9BBFF;left:1240px;top:-260px"></div>
+    <div class="blob" id="blob3" style="width:520px;height:520px;background:#FFD8E6;left:1500px;top:640px"></div>
+  </div>
+  <div class="layer" id="bgviolet"></div>
+
+  <!-- 1. hook -->
+  <div class="layer" id="s1">
+    <div class="abs hook display" id="h1" style="top:300px">You got a Mac mini.</div>
+    <div class="abs hook display" id="h2" style="top:430px">Then you reach for the trackpad…</div>
+    <div class="abs hook display" id="h3" style="top:560px">…and there <em>isn't one</em>.</div>
+  </div>
+
+  <!-- 2. pocket -->
+  <div class="layer" id="s2">
+    <div class="abs display" id="p1" style="left:200px;top:390px;font-size:96px;color:#fff">You already own one.</div>
+    <div class="abs display" id="p2" style="left:200px;top:510px;font-size:96px;color:var(--lime)">It's in your pocket.</div>
+  </div>
+
+  <!-- 3. brand -->
+  <div class="layer" id="s3">
+    <svg class="logo" id="logo" viewBox="0 0 64 64" width="210" height="210" style="left:855px;top:250px">
+      <rect width="64" height="64" rx="20" fill="#fff"/>
+      <path id="mpath" d="M18,45V21l14,15 14,-15v24" pathLength="100" fill="none" stroke="#5B34E6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="mdot" cx="46" cy="45" r="5.5" fill="#D3F36B"/>
+    </svg>
+    <div class="abs display" id="word" style="left:0;right:0;top:500px;text-align:center;font-size:150px;color:#fff">MagicPad</div>
+    <div class="abs" id="tag" style="left:0;right:0;top:680px;text-align:center;font-size:44px;color:#E5DEFF;font-weight:500">Your Android phone, as a Mac trackpad.</div>
+  </div>
+
+  <!-- 4. setup -->
+  <div class="layer" id="s4">
+    <div class="abs kicker" id="k4" style="left:200px;top:250px">SET UP IN A MINUTE</div>
+    <div class="abs step" id="st1" style="left:200px;top:330px"><div class="num">1</div><div><div class="t">Get the free Mac app</div><div class="s">A tiny helper in your menu bar.</div></div></div>
+    <div class="abs step" id="st2" style="left:200px;top:500px"><div class="num">2</div><div><div class="t">Same Wi‑Fi</div><div class="s">Nothing leaves your network.</div></div></div>
+    <div class="abs step" id="st3" style="left:200px;top:670px"><div class="num">3</div><div><div class="t">Tap your Mac</div><div class="s">It shows up by itself.</div></div></div>
+  </div>
+
+  <!-- 5. pairing -->
+  <div class="layer" id="s5">
+    <div class="abs kicker" id="k5" style="left:200px;top:200px">PAIRING</div>
+    <div class="abs display" id="t5" style="left:200px;top:250px;font-size:72px;color:var(--ink)">Check the code.<br>Click Allow.</div>
+    <div class="abs alert" id="alert" style="left:300px;top:470px">
+      <svg viewBox="0 0 64 64" width="76" height="76"><rect width="64" height="64" rx="20" fill="#5B34E6"/><path d="M18,45V21l14,15 14,-15v24" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="45" r="5.5" fill="#D3F36B"/></svg>
+      <h3>Pair “Ayush's S21 FE” with this Mac?</h3>
+      <p>Check that your phone shows this code:</p>
+      <div class="code">454 737</div>
+      <div class="btns"><div class="btn deny">Deny</div><div class="btn allow" id="allow">Allow</div></div>
+    </div>
+    <div class="abs chip" id="paired" style="left:420px;top:640px;background:#D4F5E3;color:#0E5C3A;font-size:34px;padding:22px 40px">✓&nbsp; Paired</div>
+    <svg class="cursor abs" id="cur5" viewBox="0 0 34 48"><path d="M3 3 L3 38 L12 29.5 L18.5 44 L24.5 41.3 L18 27 L30 27 Z" fill="#111" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- 6. gestures -->
+  <div class="layer" id="s6">
+    <div class="abs mac" id="mac">
+      <div class="ghost" id="gh1" style="left:-470px;top:100px;width:440px;height:220px"><div class="bar"></div><div style="position:absolute;left:18px;right:18px;top:48px;bottom:18px;border-radius:12px;background:linear-gradient(135deg,#5B34E6,#C9BBFF)"></div></div>
+      <div class="ghost" id="gh2" style="left:1070px;top:140px;width:420px;height:210px"><div class="bar"></div><div style="position:absolute;left:18px;top:48px;width:180px;bottom:18px;border-radius:12px;background:#D3F36B"></div><div style="position:absolute;left:214px;right:18px;top:48px;height:22px;border-radius:8px;background:#D9D2E6"></div><div style="position:absolute;left:214px;right:60px;top:84px;height:22px;border-radius:8px;background:#D9D2E6"></div><div style="position:absolute;left:214px;right:18px;top:120px;bottom:18px;border-radius:12px;background:#FFD8E6"></div></div>
+      <div class="space2" id="space2" style="background-image:url(img/app-screens.png)"></div>
+      <div class="win" id="win">
+        <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><div class="url"></div></div>
+        <div class="view"><div class="doc" id="doc">
+          <div class="h"></div><div class="line" style="width:92%"></div><div class="line" style="width:84%"></div><div class="line" style="width:88%"></div>
+          <div class="card" style="background-image:url(img/app-screens.png)"></div>
+          <div class="line" style="width:90%;margin-top:30px"></div><div class="line" style="width:76%"></div><div class="line" style="width:86%"></div>
+          <div class="card" style="height:260px;background:linear-gradient(120deg,#D3F36B,#5B34E6)"></div>
+          <div class="line" style="width:80%;margin-top:30px"></div><div class="line" style="width:88%"></div>
+        </div></div>
+        <svg class="cursor" id="cur6" viewBox="0 0 34 48"><path d="M3 3 L3 38 L12 29.5 L18.5 44 L24.5 41.3 L18 27 L30 27 Z" fill="#111" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div class="abs glabel" id="glabel" style="left:1290px;top:150px;width:560px">
+      <div class="chip" id="gchip" style="background:var(--lime);color:var(--lime-ink)">1 finger</div>
+      <div class="t" id="gt" style="margin-top:26px">Point and tap</div>
+      <div class="s" id="gs">Tap anywhere to click.</div>
+    </div>
+  </div>
+
+  <!-- 7. design -->
+  <div class="layer" id="s7">
+    <div class="abs kicker" id="k7" style="left:200px;top:300px">MATERIAL 3 EXPRESSIVE</div>
+    <div class="abs display" id="t7" style="left:200px;top:350px;font-size:96px;color:var(--ink)">Every screen,<br>redesigned.</div>
+    <div class="abs" id="s7s" style="left:200px;top:570px;font-size:32px;color:var(--muted)">Bold type, soft shapes, smooth motion.</div>
+    <div class="abs chip" id="c71" style="left:200px;top:660px;background:var(--violet);color:#fff">Gestures guide</div>
+    <div class="abs chip" id="c72" style="left:450px;top:660px;background:var(--lime);color:var(--lime-ink)">Pad backgrounds</div>
+    <div class="abs chip" id="c73" style="left:200px;top:745px;background:var(--pink);color:#4A0A27">Quick panel on the pad</div>
+  </div>
+
+  <!-- 8. end -->
+  <div class="layer" id="s8">
+    <svg class="logo" id="elogo" viewBox="0 0 64 64" width="170" height="170" style="left:875px;top:200px">
+      <rect width="64" height="64" rx="20" fill="#fff"/>
+      <path d="M18,45V21l14,15 14,-15v24" fill="none" stroke="#5B34E6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="46" cy="45" r="5.5" fill="#D3F36B"/>
+    </svg>
+    <div class="abs display" id="eword" style="left:0;right:0;top:400px;text-align:center;font-size:128px;color:#fff">MagicPad</div>
+    <div class="abs" id="etag" style="left:0;right:0;top:560px;text-align:center;font-size:40px;color:#E5DEFF;font-weight:500">Your Mac's missing trackpad.</div>
+    <div class="abs" id="echips" style="left:0;right:0;top:660px;display:flex;justify-content:center;gap:18px">
+      <div class="chip" style="background:var(--lime);color:var(--lime-ink)">Free and open source</div>
+      <div class="chip" style="background:rgba(255,255,255,.14);color:#fff">Apple Silicon Mac · Android 8+</div>
+    </div>
+    <div class="abs end-url" id="eurl" style="left:0;right:0;top:790px;text-align:center">github.com/Ayush-e4/magicpad</div>
+  </div>
+
+  <!-- phones live above the scenes so they can travel between them -->
+  <div class="phone" id="ph"><div class="screen"><img id="phimg"></div><div class="cam"></div></div>
+  <div class="phone land" id="pl"><div class="screen" id="plscreen"><img src="img/pad.png">
+    <div class="tip" id="tip0"></div><div class="tip" id="tip1"></div><div class="tip" id="tip2"></div><div class="ripple" id="rip"></div>
+  </div><div class="cam"></div></div>
+
+  <!-- violet wipe for the brand moment -->
+  <div class="layer" id="wipe" style="background:radial-gradient(90% 80% at 50% 45%, #6B45F0, #4A25C9 70%, #3B1FB0)"></div>
+</div>
+
+<script src="film.js"></script>
+</body>
+</html>

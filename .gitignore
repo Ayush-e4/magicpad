@@ -7,3 +7,10 @@ android/app/build/
 android/local.properties
 dist/
 *.apk
+
+# Launch video: raw recordings, extracted frames and renders stay local (see video/README.md)
+video/footage/
+video/site/frames/
+video/site/bg/
+video/out/
+__pycache__/
