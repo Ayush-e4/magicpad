@@ -4,6 +4,10 @@ Use an Android phone as a Mac trackpad, with full macOS gestures. Made for Macs
 that don't have a built-in trackpad, like the **Mac mini**, Mac Studio or an iMac
 at a desk without a Magic Trackpad.
 
+[![Watch the 72-second MagicPad demo](video/poster.jpg)](https://github.com/Ayush-e4/magicpad/releases/download/v0.3.0/MagicPad-demo.mp4)
+
+*Watch the 72-second demo (no sound yet). How it was made: [video/](video/).*
+
 Two ways to run it:
 
 - **Wi-Fi mode:** an Android app plus a Mac menu-bar app, paired and authenticated.
