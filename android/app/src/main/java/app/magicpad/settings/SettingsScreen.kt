@@ -4,7 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,13 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
@@ -36,11 +37,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.magicpad.R
+import app.magicpad.ui.BrandMark
+import app.magicpad.ui.SecondaryButton
 import app.magicpad.ui.SectionCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,10 +62,18 @@ fun SettingsScreen(
     val s = model.value
     val thumb = rememberThumbnail(model.photoFile, model.photoVersion)
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
-            Text("Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        FilledTonalIconButton(
+            onClick = onBack,
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            modifier = Modifier.padding(top = 8.dp).size(48.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_back), contentDescription = "Back", modifier = Modifier.size(22.dp))
         }
+        Text("Settings", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 12.dp))
         SectionCard("Connection") {
             SwitchRow("Connect automatically", "Skips the list when only your last-used Mac is around", s.autoConnect) { on ->
                 model.update { it.withAutoConnect(on) }
@@ -94,16 +107,60 @@ fun SettingsScreen(
                     "Tap where you want them",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                    modifier = Modifier.padding(start = 20.dp, top = 4.dp),
                 )
                 StripPositionPicker(s.stripSide, s.stripPlace) { side, place ->
                     model.update { it.withStripSide(side).withStripPlace(place) }
                 }
             }
         }
+        About()
         Spacer(Modifier.height(16.dp))
     }
 }
+
+/** The version, and where to get the Mac app or report a problem. */
+@Composable
+private fun About() {
+    val context = LocalContext.current
+    val uri = LocalUriHandler.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" }
+    SectionCard("About") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(36.dp)
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text("MagicPad", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text("Version $version", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        LinkRow("Get the Mac app") { uri.openUri("$REPO_URL/releases/latest") }
+        LinkRow("Report a problem") { uri.openUri("$REPO_URL/issues") }
+    }
+}
+
+@Composable
+private fun LinkRow(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(
+            painterResource(R.drawable.ic_external),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+private const val REPO_URL = "https://github.com/Ayush-e4/magicpad"
 
 /** A title, a description, and a switch that never crowd each other. */
 @Composable
@@ -117,7 +174,7 @@ private fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -139,12 +196,11 @@ private fun PhotoSection(
         rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
             if (uri != null) scope.launch { failed = !model.importPhoto(uri) }
         }
-    OutlinedButton(
-        onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(if (thumb == null) "Choose photo…" else "Change photo…")
-    }
+    SecondaryButton(
+        if (thumb == null) "Choose photo…" else "Change photo…",
+        { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+        Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+    )
     if (failed) Note("That photo couldn't be read. Try another one.")
     LabeledSlider(
         label = "Photo dimming",
@@ -180,9 +236,9 @@ private fun LabeledSlider(
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
         Row {
-            Text(label, Modifier.weight(1f))
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text("${(value * 100).roundToInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val state = remember(range) { SliderState(value, 0, range) }
@@ -204,7 +260,7 @@ private fun Note(text: String) {
         text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
     )
 }
 

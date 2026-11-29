@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.magicpad.settings.StripPlace
+import app.magicpad.ui.Brand
 import app.magicpad.settings.StripSide
 
 /**
@@ -49,7 +50,7 @@ fun ShortcutStrip(
             .padding(start = EDGE_GAP, end = EDGE_GAP, top = top, bottom = EDGE_GAP)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clip(RoundedCornerShape(26.dp))
-            .background(Color.Black.copy(alpha = STRIP_ALPHA))
+            .background(Brand.Glass.copy(alpha = STRIP_ALPHA))
             .padding(4.dp),
     ) {
         for (s in Shortcut.entries) ShortcutButton(s, enabled, onShortcut)
@@ -96,7 +97,7 @@ private fun ShortcutButton(
         Icon(
             painterResource(shortcut.icon),
             contentDescription = shortcut.label,
-            tint = Color.White.copy(alpha = ICON_ALPHA),
+            tint = Color(0xFF0F1115).copy(alpha = ICON_ALPHA),
             modifier = Modifier.size(22.dp),
         )
     }
@@ -104,7 +105,7 @@ private fun ShortcutButton(
 
 private val EDGE_GAP = 8.dp
 private val GEAR_CLEARANCE = 56.dp
-private const val STRIP_ALPHA = 0.35f
+private const val STRIP_ALPHA = 0.55f
 private const val ICON_ALPHA = 0.85f
 private const val PRESSED_SCALE = 0.85f
 private const val DISABLED_ALPHA = 0.35f

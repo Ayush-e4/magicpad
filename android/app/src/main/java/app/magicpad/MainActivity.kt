@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,7 @@ import app.magicpad.pad.PadScreen
 import app.magicpad.settings.SettingsModel
 import app.magicpad.settings.SettingsScreen
 import app.magicpad.ui.MagicPadTheme
+import app.magicpad.ui.WithIntro
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -34,42 +36,46 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Light only for now: dark bar icons even when the phone is in dark mode.
+        val bars = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         controller = Controller(this, lifecycleScope)
         settings = SettingsModel(this)
         val glSupported = PadGl.supported(this)
         setContent {
             MagicPadTheme {
                 Surface {
-                    val screen = controller.screen
-                    val inSettings = screen is Screen.Settings
-                    BackHandler(enabled = inSettings) { controller.closeSettings() }
-                    BackHandler(enabled = screen != Screen.Home && !inSettings) { controller.leave() }
-                    when (screen) {
-                        is Screen.Settings -> SettingsScreen(settings, glSupported, controller::closeSettings)
-                        Screen.Home ->
-                            HomeScreen(
-                                controller.macs,
-                                controller.lastMacId,
-                                controller::isPaired,
-                                controller.homeNote,
-                                controller.onWifi,
-                                controller::pick,
-                                controller::openSettings,
-                            )
-                        is Screen.Connecting -> ConnectingScreen(screen.macName, controller::leave, controller::openSettings)
-                        is Screen.Pairing -> PairingScreen(screen.macName, screen.code, controller::leave)
-                        is Screen.Pad ->
-                            PadScreen(
-                                screen.macName,
-                                screen.live,
-                                screen.trouble,
-                                controller,
-                                settings.value,
-                                settings.photoFile,
-                                settings.photoVersion,
-                            )
-                        is Screen.Error -> ErrorScreen(screen.problem, controller::retry, controller::leave)
+                    WithIntro {
+                        val screen = controller.screen
+                        val inSettings = screen is Screen.Settings
+                        BackHandler(enabled = inSettings) { controller.closeSettings() }
+                        BackHandler(enabled = screen != Screen.Home && !inSettings) { controller.leave() }
+                        when (screen) {
+                            is Screen.Settings -> SettingsScreen(settings, glSupported, controller::closeSettings)
+                            Screen.Home ->
+                                HomeScreen(
+                                    controller.macs,
+                                    controller.lastMacId,
+                                    controller::isPaired,
+                                    controller.homeNote,
+                                    controller.onWifi,
+                                    controller::pick,
+                                    controller::openSettings,
+                                )
+                            is Screen.Connecting -> ConnectingScreen(screen.macName, controller::leave, controller::openSettings)
+                            is Screen.Pairing -> PairingScreen(screen.macName, screen.code, controller::leave)
+                            is Screen.Pad ->
+                                PadScreen(
+                                    screen.macName,
+                                    screen.live,
+                                    screen.trouble,
+                                    controller,
+                                    settings.value,
+                                    settings.photoFile,
+                                    settings.photoVersion,
+                                )
+                            is Screen.Error -> ErrorScreen(screen.problem, controller::retry, controller::leave)
+                        }
                     }
                 }
             }

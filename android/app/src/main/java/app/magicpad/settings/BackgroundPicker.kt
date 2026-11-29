@@ -75,7 +75,7 @@ private fun Tile(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)

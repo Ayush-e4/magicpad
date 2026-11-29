@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.systemGestureExclusion
@@ -20,30 +19,27 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.magicpad.Controller
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalButton
+import app.magicpad.ui.Brand
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -93,12 +89,7 @@ fun PadScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Text(
-            if (live) macName else "Reconnecting to $macName…",
-            color = Color.White.copy(alpha = if (live) LABEL_ALPHA else 0.7f),
-            style = TextStyle(fontSize = 12.sp, shadow = Shadow(Color.Black.copy(alpha = 0.9f), Offset(0f, 1f), blurRadius = 6f)),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-        )
+        StatusPill(macName, live, Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
         if (settings.shortcuts) {
             ShortcutStrip(
                 settings.stripSide,
@@ -112,7 +103,7 @@ fun PadScreen(
             Notice(
                 "Your Mac hasn't allowed MagicPad to move the pointer",
                 "On the Mac, click MagicPad's icon in the menu bar, then Allow Accessibility access.",
-                Modifier.align(Alignment.TopCenter).padding(top = 32.dp),
+                Modifier.align(Alignment.TopCenter).padding(top = 52.dp),
             )
         }
         if (trouble != null) {
@@ -124,7 +115,7 @@ fun PadScreen(
             )
         }
         // Above PadView: Compose hit-tests it first, so touches that start here never reach the Mac.
-        SettingsGear(controller::openSettings, Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
+        SettingsGear(controller::openSettings, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
     }
 }
 
@@ -140,12 +131,18 @@ private fun Notice(
         modifier
             .widthIn(max = 460.dp)
             .padding(horizontal = 24.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
-            .padding(16.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f))
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Icon(
+            painterResource(R.drawable.ic_shield),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 8.dp).size(24.dp),
+        )
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Text(
             help,
             style = MaterialTheme.typography.bodySmall,
@@ -154,12 +151,38 @@ private fun Notice(
             modifier = Modifier.padding(top = 4.dp),
         )
         if (action != null) {
-            TextButton(onClick = action.second, modifier = Modifier.padding(top = 4.dp)) { Text(action.first) }
+            FilledTonalButton(onClick = action.second, modifier = Modifier.padding(top = 12.dp)) {
+                Text(action.first, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
 
-/** A faint gear (20 dp icon, 48 dp target) with a soft shadow so it reads on any background. */
+/** The Mac's name on a frosted pill, with a dot that is green when live and amber while reconnecting. */
+@Composable
+private fun StatusPill(
+    macName: String,
+    live: Boolean,
+    modifier: Modifier,
+) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(Brand.Glass.copy(alpha = if (live) PILL_ALPHA_LIVE else PILL_ALPHA_WAIT))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(if (live) Brand.Online else Color(0xFFE8A23A)))
+        Text(
+            if (live) macName else "Reconnecting to $macName…",
+            color = Color(0xFF0F1115),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+/** A frosted round Settings button (40 dp, 48 dp touch target). */
 @Composable
 private fun SettingsGear(
     onClick: () -> Unit,
@@ -172,14 +195,17 @@ private fun SettingsGear(
             .clickable(role = Role.Button, onClickLabel = "Settings", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val gear = painterResource(R.drawable.ic_settings)
-        Icon(
-            gear,
-            contentDescription = null,
-            tint = Color.Black.copy(alpha = 0.8f),
-            modifier = Modifier.size(20.dp).offset(y = 1.dp).blur(3.dp, BlurredEdgeTreatment.Unbounded),
-        )
-        Icon(gear, contentDescription = "Settings", tint = Color.White.copy(alpha = GEAR_ALPHA), modifier = Modifier.size(20.dp))
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(Brand.Glass.copy(alpha = GEAR_ALPHA)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_settings),
+                contentDescription = "Settings",
+                tint = Color(0xFF0F1115),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -219,5 +245,6 @@ private fun PhotoLayer(
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
 }
 
-private const val LABEL_ALPHA = 0.35f
-private const val GEAR_ALPHA = 0.3f
+private const val PILL_ALPHA_LIVE = 0.55f
+private const val PILL_ALPHA_WAIT = 0.85f
+private const val GEAR_ALPHA = 0.55f

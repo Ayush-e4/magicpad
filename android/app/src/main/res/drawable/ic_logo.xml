@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MagicPad mark: a trackpad with one finger gliding across it (trail, then fingertip). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#FF4646E6"
+        android:pathData="M19,0h26a19,19 0,0 1,19 19v26a19,19 0,0 1,-19 19h-26a19,19 0,0 1,-19 -19v-26a19,19 0,0 1,19 -19z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.5"
+        android:pathData="M20,17h24a8,8 0,0 1,8 8v14a8,8 0,0 1,-8 8h-24a8,8 0,0 1,-8 -8v-14a8,8 0,0 1,8 -8z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7CF5CB"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M20,39C27,39 30,27 41,25" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,25m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>
