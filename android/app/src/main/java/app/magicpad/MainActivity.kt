@@ -9,10 +9,16 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +31,7 @@ import app.magicpad.pad.PadScreen
 import app.magicpad.settings.SettingsModel
 import app.magicpad.settings.SettingsScreen
 import app.magicpad.ui.MagicPadTheme
+import app.magicpad.ui.WithIntro
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -34,43 +41,57 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Light only for now: dark bar icons even when the phone is in dark mode.
+        val bars = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         controller = Controller(this, lifecycleScope)
         settings = SettingsModel(this)
         val glSupported = PadGl.supported(this)
         setContent {
             MagicPadTheme {
                 Surface {
-                    val screen = controller.screen
-                    val inSettings = screen is Screen.Settings
-                    BackHandler(enabled = inSettings) { controller.closeSettings() }
-                    BackHandler(enabled = screen != Screen.Home && !inSettings) { controller.leave() }
-                    when (screen) {
-                        is Screen.Settings -> SettingsScreen(settings, glSupported, controller::closeSettings)
-                        Screen.Home ->
-                            HomeScreen(
-                                controller.macs,
-                                controller.lastMacId,
-                                controller::isPaired,
-                                controller.homeNote,
-                                controller.onWifi,
-                                controller::pick,
-                                controller::openSettings,
-                            )
-                        is Screen.Connecting -> ConnectingScreen(screen.macName, controller::leave, controller::openSettings)
-                        is Screen.Pairing -> PairingScreen(screen.macName, screen.code, controller::leave)
-                        is Screen.Pad ->
-                            PadScreen(
-                                screen.macName,
-                                screen.live,
-                                screen.trouble,
-                                controller,
-                                settings.value,
-                                settings.photoFile,
-                                settings.photoVersion,
-                            )
-                        is Screen.Error -> ErrorScreen(screen.problem, controller::retry, controller::leave)
+                    WithIntro {
+                        val screen = controller.screen
+                        var replaySetup by rememberSaveable { mutableStateOf(false) }
+                        LaunchedEffect(settings.value.haptics) { controller.hapticsOn = settings.value.haptics }
+                        // Settings handles Back itself (it has pages of its own).
+                        BackHandler(enabled = screen != Screen.Home && screen !is Screen.Settings) { controller.leave() }
+                        when (screen) {
+                            is Screen.Settings -> SettingsScreen(settings, controller, glSupported, controller::closeSettings)
+                            Screen.Home ->
+                                if (!settings.onboarded || replaySetup) {
+                                    BackHandler(enabled = replaySetup) { replaySetup = false }
+                                    Onboarding(controller.onWifi, controller.macs.isNotEmpty()) {
+                                        settings.finishOnboarding()
+                                        replaySetup = false
+                                    }
+                                } else {
+                                    MainShell(controller, settings, glSupported, onReplaySetup = { replaySetup = true })
+                                }
+                            is Screen.Connecting -> ConnectingScreen(screen.macName, controller::leave)
+                            is Screen.Pairing -> PairingScreen(screen.macName, screen.code, controller::leave)
+                            is Screen.Pad ->
+                                PadScreen(
+                                    screen.macName,
+                                    screen.live,
+                                    screen.trouble,
+                                    controller,
+                                    settings.value,
+                                    settings::update,
+                                    settings.photoFile,
+                                    settings.photoVersion,
+                                )
+                            is Screen.Error -> ErrorScreen(screen.problem, controller::retry, controller::leave)
+                        }
                     }
+                }
+            }
+        }
+        // The pad's brightness follows the slider live, in the quick panel too.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                snapshotFlow { (controller.screen is Screen.Pad) to settings.value.effectiveBrightness }.collect { (onPad, level) ->
+                    if (onPad) window.attributes = window.attributes.apply { screenBrightness = level }
                 }
             }
         }

@@ -1,5 +1,7 @@
 <resources>
-    <style name="Theme.MagicPad" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+    <!-- Light only for now. The window colour matches the app background so opening never flashes. -->
+    <style name="Theme.MagicPad" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
     </style>
+    <color name="window">#FFFCF8FF</color>
 </resources>

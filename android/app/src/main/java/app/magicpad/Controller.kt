@@ -87,6 +87,30 @@ class Controller(
     /** Whether this phone has a pairing key for [mac] (looked up by its discovery id). */
     fun isPaired(mac: MacService): Boolean = store.pairingKey(mac.id) != null
 
+    /** Macs this phone is paired with, last used first: id, name and whether it is nearby right now. */
+    var pairedMacs: List<PairedMac> by mutableStateOf(emptyList())
+        private set
+
+    /** Reloads [pairedMacs]; call when the list is about to be shown. */
+    fun refreshPairedMacs() {
+        val nearby = macs.associate { it.id to it.serviceName }
+        val last = store.lastMacId
+        pairedMacs =
+            store
+                .pairedMacs()
+                .map { (id, name) -> PairedMac(id, nearby[id] ?: name ?: "Mac", nearby.containsKey(id), id == last) }
+                .sortedWith(compareByDescending<PairedMac> { it.lastUsed }.thenBy { it.name })
+    }
+
+    /** Removes the pairing with a Mac; it will ask for a code the next time. */
+    fun forget(macId: String) {
+        store.forget(macId)
+        refreshPairedMacs()
+    }
+
+    /** Whether clicks and shortcut taps buzz the phone (the Pad look setting). */
+    @Volatile var hapticsOn: Boolean = store.loadPadSettings().haptics
+
     val lastMacId: String? get() = store.lastMacId
 
     fun onStop() {
@@ -172,7 +196,7 @@ class Controller(
 
     /** A shortcut button on the pad: buzz right away, then ask the Mac to run it. */
     fun runShortcut(shortcut: Shortcut) {
-        haptics.play(HapticKind.CLICK, null)
+        if (hapticsOn) haptics.play(HapticKind.CLICK, null)
         session?.sendAction(shortcut.wire)
     }
 
@@ -309,7 +333,9 @@ class Controller(
             override fun onBuzz(
                 kind: HapticKind,
                 strength: Double?,
-            ) = haptics.play(kind, strength)
+            ) {
+                if (hapticsOn) haptics.play(kind, strength)
+            }
 
             override fun onMacAccess(allowed: Boolean) {
                 scope.launch { macAccess = allowed }
@@ -321,3 +347,11 @@ class Controller(
         const val TROUBLE_AFTER_MS = 8000L
     }
 }
+
+/** A Mac this phone is paired with, for the Connection settings page. */
+data class PairedMac(
+    val id: String,
+    val name: String,
+    val nearby: Boolean,
+    val lastUsed: Boolean,
+)

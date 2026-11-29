@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.magicpad.settings.StripPlace
+import app.magicpad.ui.Brand
 import app.magicpad.settings.StripSide
 
 /**
@@ -48,9 +50,10 @@ fun ShortcutStrip(
         modifier
             .padding(start = EDGE_GAP, end = EDGE_GAP, top = top, bottom = EDGE_GAP)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Color.Black.copy(alpha = STRIP_ALPHA))
-            .padding(4.dp),
+            .clip(RoundedCornerShape(30.dp))
+            .background(Brand.PadSurface)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (s in Shortcut.entries) ShortcutButton(s, enabled, onShortcut)
     }
@@ -83,28 +86,28 @@ private fun ShortcutButton(
     onShortcut: (Shortcut) -> Unit,
 ) {
     val press = remember { MutableInteractionSource() }
+    val main = shortcut == Shortcut.PLAY_PAUSE
     val pressed by press.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, label = "press")
     Box(
         Modifier
-            .size(44.dp)
+            .size(48.dp)
             .scale(scale)
-            .clip(CircleShape)
+            .clip(if (main) RoundedCornerShape(18.dp) else CircleShape)
+            .background(if (main) Brand.Violet else Color.Transparent)
             .clickable(press, ripple(), enabled = enabled, role = Role.Button, onClickLabel = shortcut.label) { onShortcut(shortcut) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painterResource(shortcut.icon),
             contentDescription = shortcut.label,
-            tint = Color.White.copy(alpha = ICON_ALPHA),
+            tint = if (main) Color.White else Brand.PadInk,
             modifier = Modifier.size(22.dp),
         )
     }
 }
 
 private val EDGE_GAP = 8.dp
-private val GEAR_CLEARANCE = 56.dp
-private const val STRIP_ALPHA = 0.35f
-private const val ICON_ALPHA = 0.85f
+private val GEAR_CLEARANCE = 64.dp
 private const val PRESSED_SCALE = 0.85f
 private const val DISABLED_ALPHA = 0.35f
