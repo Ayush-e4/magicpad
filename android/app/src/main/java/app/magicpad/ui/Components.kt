@@ -12,7 +12,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -21,9 +23,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -347,5 +351,28 @@ fun SpinningCookie(
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = turn }.clip(shape).background(color))
         content()
+    }
+}
+
+/**
+ * A page that fits any screen: [top] at the top and [bottom] pinned to the bottom when there is
+ * room, and the whole thing scrolling (buttons included, never overlapping) when there isn't.
+ * [top] is told the height available so it can size its artwork to the screen.
+ */
+@Composable
+fun FitPage(
+    modifier: Modifier = Modifier,
+    bottom: @Composable ColumnScope.() -> Unit = {},
+    top: @Composable ColumnScope.(available: Dp) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val available = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = available),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.fillMaxWidth()) { top(available) }
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp), content = bottom)
+        }
     }
 }

@@ -44,6 +44,7 @@ import app.magicpad.ui.Brand
 import app.magicpad.ui.BrandMark
 import app.magicpad.ui.Clover
 import app.magicpad.ui.DisplayFont
+import app.magicpad.ui.FitPage
 import app.magicpad.ui.GroupGap
 import app.magicpad.ui.GroupRow
 import app.magicpad.ui.IconBadge
@@ -58,13 +59,17 @@ fun ConnectingScreen(
     macName: String,
     onCancel: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary).safeDrawingPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            SpinningCookie(240.dp, Brand.Lime, periodMs = 6000) {
-                Icon(painterResource(R.drawable.ic_mac), contentDescription = null, tint = Brand.LimeInk, modifier = Modifier.size(72.dp))
+    FitPage(
+        Modifier.background(MaterialTheme.colorScheme.primary).safeDrawingPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp),
+        bottom = { PrimaryButton("Cancel", onCancel, Modifier.fillMaxWidth(), container = Brand.VioletDeep, content = Color.White) },
+    ) { available ->
+        val cookie = (available * 0.32f).coerceIn(140.dp, 240.dp)
+        Column(
+            Modifier.fillMaxWidth().padding(top = (available * 0.12f).coerceAtLeast(24.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SpinningCookie(cookie, Brand.Lime, periodMs = 6000) {
+                Icon(painterResource(R.drawable.ic_mac), contentDescription = null, tint = Brand.LimeInk, modifier = Modifier.size(cookie * 0.3f))
             }
             Text(
                 "Connecting to",
@@ -87,7 +92,6 @@ fun ConnectingScreen(
                 modifier = Modifier.padding(top = 14.dp).widthIn(max = 280.dp),
             )
         }
-        PrimaryButton("Cancel", onCancel, Modifier.fillMaxWidth(), container = Brand.VioletDeep, content = Color.White)
     }
 }
 
@@ -268,15 +272,12 @@ fun ErrorScreen(
 private fun splitChecks(help: String): List<String> =
     help.split(Regex("(?<=[.!?])\\s+")).map { it.trim() }.filter { it.isNotEmpty() }
 
-/** A screen with scrolling content and actions pinned to the bottom. */
+/** A screen with its actions at the bottom, on any screen height (see [FitPage]). */
 @Composable
 private fun Page(
     bottom: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 20.dp)) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
-        Spacer(Modifier.height(12.dp))
-        bottom()
-    }
-}
+) = FitPage(
+    Modifier.safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 20.dp),
+    bottom = bottom,
+) { content() }

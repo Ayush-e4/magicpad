@@ -1,14 +1,18 @@
 package app.magicpad.ui
 
+import androidx.annotation.FontRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
+import app.magicpad.R
 import androidx.compose.ui.unit.sp
 
 /** MagicPad's colours: a vivid violet, a lime pop and a soft pink, on lightly tinted surfaces. */
@@ -70,9 +74,19 @@ private val Light =
         onErrorContainer = Brand.PinkInk,
     )
 
-/** Headline and body typefaces. One place to swap in bundled fonts. */
-val DisplayFont: FontFamily = FontFamily.Default
-val BodyFont: FontFamily = FontFamily.Default
+/** One variable font file, exposed at the four weights the app uses. */
+private fun variable(
+    @FontRes font: Int,
+): FontFamily =
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { w ->
+            Font(font, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+        },
+    )
+
+/** Outfit for headlines, Figtree for everything else (both SIL OFL, see android/licenses). */
+val DisplayFont: FontFamily = variable(R.font.outfit)
+val BodyFont: FontFamily = variable(R.font.figtree)
 
 private val base = Typography()
 
@@ -101,6 +115,8 @@ private val Type =
         bodySmall = base.bodySmall.copy(fontFamily = BodyFont, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.sp),
         labelLarge = base.labelLarge.copy(fontFamily = BodyFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
         labelMedium = base.labelMedium.copy(fontFamily = BodyFont, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        labelSmall = base.labelSmall.copy(fontFamily = BodyFont, letterSpacing = 0.sp),
+        titleSmall = base.titleSmall.copy(fontFamily = BodyFont, letterSpacing = 0.sp),
     )
 
 /** The label above a group ("Other Macs nearby", "Background"). */

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -46,10 +49,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.magicpad.ui.Brand
 import app.magicpad.ui.BrandMark
 import app.magicpad.ui.Cookie12
+import app.magicpad.ui.FitPage
 import app.magicpad.ui.GroupGap
 import app.magicpad.ui.GroupRow
 import app.magicpad.ui.PrimaryButton
@@ -66,31 +71,39 @@ fun Onboarding(
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 20.dp)) {
-        when (step) {
-            0 -> Welcome { step = 1 }
-            1 -> GetMacApp(onBack = { step = 0 }, onNext = { step = 2 })
-            else -> SameWifi(onWifi, macFound, onBack = { step = 1 }, onDone = onDone)
-        }
+    val page = Modifier.safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 20.dp)
+    when (step) {
+        0 -> Welcome(page) { step = 1 }
+        1 -> GetMacApp(page, onBack = { step = 0 }, onNext = { step = 2 })
+        else -> SameWifi(page, onWifi, macFound, onBack = { step = 1 }, onDone = onDone)
     }
 }
 
 @Composable
-private fun ColumnScope.Welcome(onNext: () -> Unit) {
-    WelcomeArt(Modifier.fillMaxWidth().height(320.dp).padding(top = 16.dp))
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-        Text("Your phone is now a trackpad", style = MaterialTheme.typography.displaySmall)
-        Text(
-            "Swipe, scroll and pinch on your phone to control your Mac over Wi-Fi.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp),
-        )
+private fun Welcome(
+    modifier: Modifier,
+    onNext: () -> Unit,
+) = FitPage(
+    modifier,
+    bottom = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepDots(0, Modifier.weight(1f))
+            PrimaryButton("Get started", onNext, trailingIcon = R.drawable.ic_arrow_forward)
+        }
+    },
+) { available ->
+    // The artwork is drawn at one size and scaled to about 40% of the screen's height.
+    val art = (available * 0.4f).coerceIn(180.dp, ART_HEIGHT)
+    Box(Modifier.fillMaxWidth().height(art).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+        WelcomeArt(Modifier.requiredSize(width = 342.dp, height = ART_HEIGHT).scale(art / ART_HEIGHT))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepDots(0, Modifier.weight(1f))
-        PrimaryButton("Get started", onNext, trailingIcon = R.drawable.ic_arrow_forward)
-    }
+    Text("Your phone is now a trackpad", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 28.dp))
+    Text(
+        "Swipe, scroll and pinch on your phone to control your Mac over Wi-Fi.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 16.dp),
+    )
 }
 
 /** A scalloped shape, a tilted pad with a swipe across it, and the logo. */
@@ -124,22 +137,39 @@ private fun WelcomeArt(modifier: Modifier) {
 }
 
 @Composable
-private fun ColumnScope.GetMacApp(
+private fun GetMacApp(
+    modifier: Modifier,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     val context = LocalContext.current
-    RoundIconButton(R.drawable.ic_back, "Back", onBack)
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+    FitPage(
+        modifier,
+        bottom = {
+            PrimaryButton("It's running on my Mac", onNext, Modifier.fillMaxWidth())
+            TonalButton(
+                "Send the link to my Mac",
+                { shareMacAppLink(context) },
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                leadingIcon = R.drawable.ic_share,
+            )
+            StepDots(1, Modifier.fillMaxWidth().padding(top = 18.dp), centered = true)
+        },
+    ) { available ->
+        RoundIconButton(R.drawable.ic_back, "Back", onBack)
         Text("First, get the Mac app", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
         Text(
             "MagicPad needs a small free helper on your Mac to move the pointer.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
+            modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
         )
-        MenuBarArt()
-        Spacer(Modifier.height(20.dp))
+        // The picture takes whatever height is left over, and is dropped when that is too little.
+        val art = (available - MAC_APP_REST).coerceAtMost(150.dp)
+        if (art >= MIN_ART) {
+            MenuBarArt(art - 16.dp)
+            Spacer(Modifier.height(16.dp))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
             GroupRow(0, 2) {
                 StepNumber(1)
@@ -150,39 +180,30 @@ private fun ColumnScope.GetMacApp(
                 Text("Open it and allow Accessibility when your Mac asks", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(16.dp))
     }
-    PrimaryButton("It's running on my Mac", onNext, Modifier.fillMaxWidth())
-    TonalButton(
-        "Send the link to my Mac",
-        { shareMacAppLink(context) },
-        Modifier.fillMaxWidth().padding(top = 10.dp),
-        leadingIcon = R.drawable.ic_share,
-    )
-    StepDots(1, Modifier.fillMaxWidth().padding(top = 18.dp), centered = true)
 }
 
 /** A picture of the Mac's menu bar with MagicPad's icon ringed. */
 @Composable
-private fun MenuBarArt() {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brand.VioletSoft).padding(20.dp)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)) {
+private fun MenuBarArt(height: Dp) {
+    Column(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(28.dp)).background(Brand.VioletSoft).padding(12.dp)) {
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color.White)) {
             Row(
-                Modifier.fillMaxWidth().height(32.dp).background(Brand.PadBlack).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(30.dp).background(Brand.PadBlack).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             ) {
-                Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(Brand.Lime), contentAlignment = Alignment.Center) {
-                    BrandMark(20.dp)
+                Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Lime), contentAlignment = Alignment.Center) {
+                    BrandMark(18.dp)
                 }
                 repeat(2) { Box(Modifier.size(width = 14.dp, height = 8.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF8E869E))) }
             }
-            Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterEnd) {
                 Text(
                     "It lives up here, in the menu bar",
                     style = MaterialTheme.typography.labelMedium,
                     color = Brand.LimeInk,
-                    modifier = Modifier.clip(CircleShape).background(Brand.Lime).padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.clip(CircleShape).background(Brand.Lime).padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
         }
@@ -190,44 +211,53 @@ private fun MenuBarArt() {
 }
 
 @Composable
-private fun ColumnScope.SameWifi(
+private fun SameWifi(
+    modifier: Modifier,
     onWifi: Boolean,
     macFound: Boolean,
     onBack: () -> Unit,
     onDone: () -> Unit,
-) {
+) = FitPage(
+    modifier,
+    bottom = {
+        PrimaryButton(if (macFound) "Show my Mac" else "Find my Mac", onDone, Modifier.fillMaxWidth())
+        StepDots(2, Modifier.fillMaxWidth().padding(top = 18.dp), centered = true)
+    },
+) { available ->
     RoundIconButton(R.drawable.ic_back, "Back", onBack)
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Text("Put both on the same Wi-Fi", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
-        Text(
-            "Your phone finds your Mac over your home or office network. Nothing leaves it.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
-        )
-        WifiArt()
-        Spacer(Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
-            GroupRow(0, 2) {
-                StatusDot(done = onWifi)
-                RowText("This phone", if (onWifi) "Connected to Wi-Fi" else "Not on Wi-Fi yet")
-            }
-            GroupRow(1, 2) {
-                StatusDot(done = macFound)
-                RowText("Your Mac", if (macFound) "Found on this network" else "Join the same network on it")
-            }
-        }
+    Text("Put both on the same Wi-Fi", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 24.dp))
+    Text(
+        "Your phone finds your Mac over your home or office network. Nothing leaves it.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
+    )
+    val art = (available - WIFI_REST).coerceAtMost(190.dp)
+    if (art >= MIN_ART) {
+        WifiArt(art - 16.dp)
         Spacer(Modifier.height(16.dp))
     }
-    PrimaryButton(if (macFound) "Show my Mac" else "Find my Mac", onDone, Modifier.fillMaxWidth())
-    StepDots(2, Modifier.fillMaxWidth().padding(top = 18.dp), centered = true)
+    Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
+        GroupRow(0, 2) {
+            StatusDot(done = onWifi)
+            RowText("This phone", if (onWifi) "Connected to Wi-Fi" else "Not on Wi-Fi yet")
+        }
+        GroupRow(1, 2) {
+            StatusDot(done = macFound)
+            RowText("Your Mac", if (macFound) "Found on this network" else "Join the same network on it")
+        }
+    }
 }
 
 /** A phone and a Mac joined by a Wi-Fi sign. */
 @Composable
-private fun WifiArt() {
+private fun WifiArt(height: Dp) = Box(
+    Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(32.dp)).background(Brand.Lime),
+    contentAlignment = Alignment.Center,
+) {
+    // Drawn at one size and scaled down when the card is short.
     Row(
-        Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(32.dp)).background(Brand.Lime),
+        Modifier.requiredHeight(WIFI_ART).scale((height / WIFI_ART).coerceAtMost(1f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
     ) {
@@ -298,3 +328,16 @@ private fun shareMacAppLink(context: Context) {
 const val REPO_URL = "https://github.com/Ayush-e4/magicpad"
 const val RELEASES_URL = "$REPO_URL/releases/latest"
 private const val REPO_SHORT = "github.com/Ayush-e4/magicpad"
+
+/** The welcome artwork's natural height. */
+private val ART_HEIGHT = 320.dp
+
+/** Roughly what everything except the picture needs on each setup step. */
+private val MAC_APP_REST = 590.dp
+private val WIFI_REST = 548.dp
+
+/** Below this a picture is too squashed to be worth showing. */
+private val MIN_ART = 96.dp
+
+/** The Wi-Fi drawing's natural height. */
+private val WIFI_ART = 150.dp

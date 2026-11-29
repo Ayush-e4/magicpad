@@ -46,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.magicpad.settings.SettingsFlow
 import app.magicpad.settings.SettingsModel
@@ -54,6 +55,7 @@ import app.magicpad.ui.Brand
 import app.magicpad.ui.BrandMark
 import app.magicpad.ui.Clover
 import app.magicpad.ui.Cookie8
+import app.magicpad.ui.FitPage
 import app.magicpad.ui.GroupGap
 import app.magicpad.ui.GroupRow
 import app.magicpad.ui.IconBadge
@@ -273,18 +275,21 @@ private fun HeroMac(
     }
 }
 
-/** Shared layout of the two empty states: art, a title, a line, then [actions] at the bottom. */
+/** Shared layout of the two empty states: art sized to the screen, a title, a line, then [actions] at the bottom. */
 @Composable
 private fun EmptyState(
     title: String,
     body: String,
-    art: @Composable () -> Unit,
+    art: @Composable (size: Dp) -> Unit,
     actions: @Composable () -> Unit,
-) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(24.dp))
-        art()
-        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 28.dp))
+) = FitPage(bottom = {
+    actions()
+    Spacer(Modifier.height(16.dp))
+}) { available ->
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height((available * 0.04f).coerceAtLeast(12.dp)))
+        art((available * 0.28f).coerceIn(112.dp, 200.dp))
+        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 24.dp))
         Text(
             body,
             style = MaterialTheme.typography.bodyLarge,
@@ -292,9 +297,6 @@ private fun EmptyState(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 10.dp, start = 20.dp, end = 20.dp),
         )
-        Spacer(Modifier.height(24.dp))
-        actions()
-        Spacer(Modifier.height(20.dp))
     }
 }
 
@@ -304,9 +306,9 @@ private fun Searching(onReplaySetup: () -> Unit) {
     EmptyState(
         "Looking for your Mac",
         "It will show up here by itself. This usually takes a few seconds.",
-        art = {
-            SpinningCookie(200.dp, MaterialTheme.colorScheme.primaryContainer) {
-                IconBadge(R.drawable.ic_search, MaterialTheme.colorScheme.primary, Color.White, size = 88.dp, shape = CircleShape, iconSize = 38.dp)
+        art = { size ->
+            SpinningCookie(size, MaterialTheme.colorScheme.primaryContainer) {
+                IconBadge(R.drawable.ic_search, MaterialTheme.colorScheme.primary, Color.White, size = size * 0.44f, shape = CircleShape)
             }
         },
     ) {
@@ -331,7 +333,7 @@ private fun Offline() {
     EmptyState(
         "You're not on Wi-Fi",
         "MagicPad finds your Mac over Wi-Fi. Join the same network as your Mac and it will show up here.",
-        art = { IconBadge(R.drawable.ic_wifi_off, Brand.Pink, Brand.PinkInk, size = 200.dp, shape = Clover, iconSize = 64.dp) },
+        art = { size -> IconBadge(R.drawable.ic_wifi_off, Brand.Pink, Brand.PinkInk, size = size, shape = Clover, iconSize = size * 0.32f) },
     ) {
         PrimaryButton("Open Wi-Fi settings", { openWifiSettings(context) }, Modifier.fillMaxWidth())
     }
