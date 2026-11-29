@@ -1,178 +1,351 @@
 package app.magicpad.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.magicpad.R
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
 
-/** The MagicPad mark: an indigo tile with a trackpad and a gliding fingertip. */
+/**
+ * A scalloped circle, like Material 3's "cookie" shapes: [lobes] soft bumps around the edge,
+ * [depth] how far the dips go in (0 = a plain circle).
+ */
+class CookieShape(
+    private val lobes: Int,
+    private val depth: Float = 0.1f,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val r = min(size.width, size.height) / 2f
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val path = Path()
+        for (i in 0..STEPS) {
+            val a = 2.0 * PI * i / STEPS
+            val k = r * (1f - depth + depth * cos(lobes * a).toFloat())
+            val x = cx + k * sin(a).toFloat()
+            val y = cy - k * cos(a).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        return Outline.Generic(path)
+    }
+
+    private companion object {
+        const val STEPS = 180
+    }
+}
+
+val Cookie12: Shape = CookieShape(12, 0.07f)
+val Cookie8: Shape = CookieShape(8, 0.09f)
+val Clover: Shape = CookieShape(4, 0.16f)
+
+/** The MagicPad mark: an M drawn in one swipe on a violet tile. */
 @Composable
 fun BrandMark(size: Dp = 40.dp) {
     Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(size))
 }
 
-/** "MagicPad", with "Pad" in the brand indigo. */
 @Composable
-fun Wordmark(modifier: Modifier = Modifier) {
+fun Wordmark(
+    modifier: Modifier = Modifier,
+    size: Int = 24,
+) {
     Text(
-        buildAnnotatedString {
-            append("Magic")
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("Pad") }
-        },
-        fontSize = 22.sp,
-        fontWeight = FontWeight.Bold,
+        "MagicPad",
+        fontFamily = DisplayFont,
+        fontSize = size.sp,
+        fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.02).em,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = Brand.VioletInk,
         modifier = modifier,
     )
 }
 
-/** The main action on a screen: a filled indigo pill. */
+/** The big page title, with an optional line under it. */
+@Composable
+fun PageTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    sub: String? = null,
+) {
+    Column(modifier.padding(horizontal = 4.dp)) {
+        Text(text, style = MaterialTheme.typography.headlineLarge)
+        if (sub != null) {
+            Text(
+                sub,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        style = SectionLabel,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 8.dp, top = 28.dp, bottom = 12.dp),
+    )
+}
+
+/** The main action on a screen: a tall pill. Violet by default; pass colours for lime-on-violet and the like. */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.primary,
+    content: Color = MaterialTheme.colorScheme.onPrimary,
+    @DrawableRes trailingIcon: Int? = null,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
-        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
+        modifier = modifier.heightIn(min = 64.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 30.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = BodyFont)
+        if (trailingIcon != null) {
+            Icon(painterResource(trailingIcon), contentDescription = null, modifier = Modifier.padding(start = 10.dp).size(20.dp))
+        }
     }
 }
 
-/** A quieter action next to [PrimaryButton]: a grey tonal pill. */
+/** A quieter action: a soft violet pill. */
 @Composable
-fun SecondaryButton(
+fun TonalButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.primaryContainer,
+    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    @DrawableRes leadingIcon: Int? = null,
 ) {
-    FilledTonalButton(
+    Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
-        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        if (leadingIcon != null) {
+            Icon(painterResource(leadingIcon), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+        }
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = BodyFont)
+    }
+}
+
+/** A round 48 dp icon button on a soft surface (Back, Close). */
+@Composable
+fun RoundIconButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Box(
+        modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(container)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** An icon on a coloured shape, used at the start of list rows. */
+@Composable
+fun IconBadge(
+    @DrawableRes icon: Int,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    shape: Shape = RoundedCornerShape(16.dp),
+    iconSize: Dp = size * 0.5f,
+) {
+    Box(modifier.size(size).clip(shape).background(container), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
     }
 }
 
 /**
- * The shape of row [index] of [count] in a Material 3 grouped list: big outer corners on the
- * first and last rows, small inner ones between, so the rows read as one rounded group.
+ * The shape of row [index] of [count] in a grouped list: big outer corners on the first and
+ * last rows, small inner ones between, so the rows read as one rounded group.
  */
 fun groupShape(
     index: Int,
     count: Int,
 ): Shape {
     val big = 28.dp
-    val small = 6.dp
-    return RoundedCornerShape(
-        topStart = if (index == 0) big else small,
-        topEnd = if (index == 0) big else small,
-        bottomStart = if (index == count - 1) big else small,
-        bottomEnd = if (index == count - 1) big else small,
-    )
+    val small = 8.dp
+    val top = if (index == 0) big else small
+    val bottom = if (index == count - 1) big else small
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
 /** Gap between the rows of a grouped list. */
-val GroupGap = 3.dp
+val GroupGap = 4.dp
 
-/** A labelled group of settings: each child is drawn as one row of a grouped list. */
+/** One row of a grouped list. Clickable when [onClick] is given. */
 @Composable
-fun SectionCard(
-    title: String,
+fun GroupRow(
+    index: Int,
+    count: Int,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    content: @Composable RowScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(
-            title.uppercase(),
-            style = SectionLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
-        )
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            content = content,
+    val shape = groupShape(index, count)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick) else Modifier)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        content = content,
+    )
+}
+
+/** Title over a quieter line, the usual text of a list row. */
+@Composable
+fun RowScope.RowText(
+    title: String,
+    sub: String? = null,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A big rounded card with a title, a description and a switch. The whole card toggles. */
+@Composable
+fun ToggleCard(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+) {
+    val container = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+    val ink = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val sub = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(32.dp))
+            .background(container)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = sub)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            thumbContent =
+                if (checked) {
+                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                } else {
+                    null
+                },
         )
     }
 }
 
-/** Rings that grow and fade out from the centre, like a radar: "looking for something". */
+/** A scalloped shape that turns slowly, with [content] sitting still in the middle: "working on it". */
 @Composable
-fun SearchPulse(
+fun SpinningCookie(
+    size: Dp,
+    color: Color,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
+    shape: Shape = Cookie12,
+    periodMs: Int = 8000,
     content: @Composable () -> Unit = {},
 ) {
-    val t by rememberInfiniteTransition(label = "pulse").animateFloat(
+    val turn by rememberInfiniteTransition(label = "cookie").animateFloat(
         0f,
-        1f,
-        infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulse",
+        360f,
+        infiniteRepeatable(tween(periodMs, easing = LinearEasing), RepeatMode.Restart),
+        label = "cookie",
     )
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val maxR = size.minDimension / 2
-            for (i in 0 until RINGS) {
-                val p = (t + i.toFloat() / RINGS) % 1f
-                drawCircle(color.copy(alpha = (1f - p) * 0.35f), radius = maxR * (0.3f + 0.7f * p), style = Stroke(1.5.dp.toPx()))
-            }
-        }
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = turn }.clip(shape).background(color))
         content()
     }
 }
-
-private const val PULSE_MS = 2400
-private const val RINGS = 3

@@ -3,5 +3,5 @@
     <style name="Theme.MagicPad" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>
-    <color name="window">#FFF3F4F6</color>
+    <color name="window">#FFFCF8FF</color>
 </resources>

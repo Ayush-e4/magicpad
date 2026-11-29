@@ -25,6 +25,15 @@ class SettingsModel(
     var photoVersion: Long by mutableLongStateOf(store.photoVersion)
         private set
 
+    /** False until the first-run setup steps are done; pairing with any Mac also counts. */
+    var onboarded: Boolean by mutableStateOf(store.onboarded)
+        private set
+
+    fun finishOnboarding() {
+        onboarded = true
+        store.onboarded = true
+    }
+
     val photoFile: File = File(appContext.filesDir, PHOTO_FILE)
 
     fun update(change: (PadSettings) -> PadSettings) {

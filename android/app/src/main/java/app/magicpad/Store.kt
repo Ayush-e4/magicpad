@@ -28,7 +28,28 @@ class Store(
         key: ByteArray,
     ) = prefs.edit { putString(KEY_PAIR + macId, Base64.getEncoder().encodeToString(key)) }
 
-    fun forget(macId: String) = prefs.edit { remove(KEY_PAIR + macId) }
+    /** Removes the pairing with [macId]; connecting to it again will ask for a new code. */
+    fun forget(macId: String) =
+        prefs.edit {
+            remove(KEY_PAIR + macId)
+            remove(KEY_NAME + macId)
+            if (lastMacId == macId) {
+                remove(KEY_LAST_ID)
+                remove(KEY_LAST_NAME)
+            }
+        }
+
+    /** Every Mac this phone holds a pairing key for, as id to name (null when it was never recorded). */
+    fun pairedMacs(): Map<String, String?> =
+        prefs.all.keys
+            .filter { it.startsWith(KEY_PAIR) }
+            .map { it.removePrefix(KEY_PAIR) }
+            .associateWith { prefs.getString(KEY_NAME + it, null) }
+
+    /** False until the first-run setup steps have been finished or skipped. */
+    var onboarded: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDED, false) || prefs.all.keys.any { it.startsWith(KEY_PAIR) }
+        set(value) = prefs.edit { putBoolean(KEY_ONBOARDED, value) }
 
     /** The last Mac a session reached `ready` with: its discovery id and service name. */
     val lastMacId: String? get() = prefs.getString(KEY_LAST_ID, null)
@@ -40,6 +61,7 @@ class Store(
     ) = prefs.edit {
         putString(KEY_LAST_ID, id)
         putString(KEY_LAST_NAME, name)
+        putString(KEY_NAME + id, name)
     }
 
     fun loadPadSettings(): PadSettings =
@@ -51,6 +73,7 @@ class Store(
             shortcuts = prefs.getBoolean(KEY_SHORTCUTS, false),
             stripSide = StripSide.fromKey(prefs.getString(KEY_STRIP_SIDE, null)),
             stripPlace = StripPlace.fromKey(prefs.getString(KEY_STRIP_PLACE, null)),
+            haptics = prefs.getBoolean(KEY_HAPTICS, true),
         )
 
     fun savePadSettings(settings: PadSettings) =
@@ -63,6 +86,7 @@ class Store(
             putBoolean(KEY_SHORTCUTS, settings.shortcuts)
             putString(KEY_STRIP_SIDE, settings.stripSide.key)
             putString(KEY_STRIP_PLACE, settings.stripPlace.key)
+            putBoolean(KEY_HAPTICS, settings.haptics)
         }
 
     /** Changes whenever a new pad photo is saved; 0 = none yet. */
@@ -73,6 +97,9 @@ class Store(
     private companion object {
         const val KEY_DEVICE = "device_id"
         const val KEY_PAIR = "pair_"
+        const val KEY_NAME = "name_"
+        const val KEY_ONBOARDED = "onboarded"
+        const val KEY_HAPTICS = "haptics_on"
         const val KEY_LAST_ID = "last_mac_id"
         const val KEY_LAST_NAME = "last_mac_name"
         const val KEY_BACKGROUND = "pad_background"

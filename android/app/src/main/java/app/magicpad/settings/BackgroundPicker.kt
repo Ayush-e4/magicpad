@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.magicpad.ui.Brand
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -54,7 +53,7 @@ fun BackgroundPicker(
     glSupported: Boolean,
     onPick: (PadBackground) -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 12.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in PadBackground.entries.chunked(PER_ROW)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (bg in row) {
@@ -75,7 +74,7 @@ private fun Tile(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(22.dp)
     Column(
         modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
@@ -113,7 +112,7 @@ private fun Tile(
 }
 
 @Composable
-private fun PhotoPreview(photo: ImageBitmap?) {
+internal fun PhotoPreview(photo: ImageBitmap?) {
     if (photo != null) {
         Image(photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     } else {
@@ -137,9 +136,9 @@ private fun loop(periodMs: Int): Float {
 
 /** Three soft blobs circling each other. */
 @Composable
-private fun FluidPreview() {
+internal fun FluidPreview() {
     val t = loop(FLUID_MS)
-    val colors = listOf(Brand.Indigo, Brand.Violet, Color(0xFF29C5F6))
+    val colors = listOf(Color(0xFF4646E6), Color(0xFFA25BFF), Color(0xFF29C5F6))
     Canvas(Modifier.fillMaxSize()) {
         colors.forEachIndexed { i, c ->
             val a = 2 * PI * (t + i / 3.0)
@@ -152,23 +151,23 @@ private fun FluidPreview() {
 
 /** A glowing fingertip tracing a loop. */
 @Composable
-private fun GlowPreview() {
+internal fun GlowPreview() {
     val t = loop(GLOW_MS)
     Canvas(Modifier.fillMaxSize()) {
         val a = 2 * PI * t
         val center = Offset(size.width * (0.5f + 0.32f * sin(a).toFloat()), size.height * (0.5f + 0.25f * sin(2 * a).toFloat()))
         val r = size.minDimension * 0.45f
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFB9A2FF), Brand.Violet.copy(alpha = 0.4f), Color.Transparent), center, r), r, center)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFB9A2FF), Color(0xFFA25BFF).copy(alpha = 0.4f), Color.Transparent), center, r), r, center)
     }
 }
 
 /** A diagonal gradient whose colours drift. */
 @Composable
-private fun AmbientPreview() {
+internal fun AmbientPreview() {
     val t = loop(AMBIENT_MS)
     val wave = (sin(2 * PI * t).toFloat() + 1) / 2
-    val a = lerp(Brand.Indigo, Color(0xFF1C8FB8), wave)
-    val b = lerp(Brand.Violet, Color(0xFFE0569B), 1 - wave)
+    val a = lerp(Color(0xFF4646E6), Color(0xFF1C8FB8), wave)
+    val b = lerp(Color(0xFFA25BFF), Color(0xFFE0569B), 1 - wave)
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(a.copy(alpha = 0.7f), b.copy(alpha = 0.7f)))))
 }
 

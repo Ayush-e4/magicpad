@@ -6,10 +6,10 @@ enum class PadBackground(
     val label: String,
 ) {
     BLACK("black", "Black"),
-    PHOTO("photo", "Your photo"),
+    PHOTO("photo", "Photo"),
     FLUID("fluid", "Fluid"),
-    GLOW("glow", "Finger glow"),
-    AMBIENT("ambient", "Ambient gradient"),
+    GLOW("glow", "Glow"),
+    AMBIENT("ambient", "Ambient"),
     ;
 
     /** Drawn with OpenGL ES 3 on its own thread. */
@@ -34,6 +34,8 @@ data class PadSettings(
     val shortcuts: Boolean = false,
     val stripSide: StripSide = StripSide.LEFT,
     val stripPlace: StripPlace = StripPlace.MIDDLE,
+    /** Buzz the phone on clicks and shortcut taps. */
+    val haptics: Boolean = true,
 ) {
     /** Window screenBrightness to use on the pad, 0.01–1. */
     val effectiveBrightness: Float get() = brightness ?: defaultBrightness(background)
@@ -52,6 +54,8 @@ data class PadSettings(
     fun withStripSide(side: StripSide) = copy(stripSide = side)
 
     fun withStripPlace(place: StripPlace) = copy(stripPlace = place)
+
+    fun withHaptics(on: Boolean) = copy(haptics = on)
 
     companion object {
         const val MIN_BRIGHTNESS = 0.01f

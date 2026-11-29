@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,8 +45,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Shows [content], with the MagicPad intro on top the first time the app opens (not after a
- * rotation or when coming back from the background). The mark pops in, a finger draws its
- * trail across the pad, then everything fades away. Skipped when system animations are off.
+ * rotation or when coming back from the background). The mark pops in, a finger draws the
+ * M, the fingertip lands, then everything fades away. Skipped when system animations are off.
  */
 @Composable
 fun WithIntro(content: @Composable () -> Unit) {
@@ -96,18 +97,18 @@ private fun Intro(onDone: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AnimatedMark(icon.value, trail.value, dot.value, Modifier.size(112.dp))
+        AnimatedMark(icon.value, trail.value, dot.value, Modifier.size(220.dp))
         Column(
-            Modifier.padding(top = 28.dp).graphicsLayer {
+            Modifier.padding(top = 20.dp).graphicsLayer {
                 alpha = text.value
                 translationY = (1f - text.value) * 12.dp.toPx()
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Wordmark()
+            Wordmark(size = 36)
             Text(
                 "Your phone is your Mac's trackpad",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
@@ -115,7 +116,7 @@ private fun Intro(onDone: () -> Unit) {
     }
 }
 
-/** The logo drawn in steps: [icon] scales the tile in, [trail] draws the swipe, [dot] lands the fingertip. */
+/** The logo drawn in steps: [icon] pops the tile in, [trail] draws the M, [dot] lands the fingertip. */
 @Composable
 private fun AnimatedMark(
     icon: Float,
@@ -123,30 +124,42 @@ private fun AnimatedMark(
     dot: Float,
     modifier: Modifier,
 ) {
-    val pad = remember { PathParser().parsePathString(PAD_PATH).toPath() }
-    val swipe = remember { PathParser().parsePathString(TRAIL_PATH).toPath() }
+    val swipe = remember { PathParser().parsePathString(M_PATH).toPath() }
     val measure = remember { PathMeasure().apply { setPath(swipe, false) } }
     val partial = remember { Path() }
-    Canvas(modifier.graphicsLayer {
-        scaleX = 0.6f + 0.4f * icon
-        scaleY = 0.6f + 0.4f * icon
-        alpha = icon
-    }) {
-        scale(size.minDimension / LOGO_SIZE, pivot = Offset.Zero) {
-            drawRoundRect(Brand.Indigo, size = Size(LOGO_SIZE, LOGO_SIZE), cornerRadius = CornerRadius(19f))
-            drawPath(pad, Color.White, style = Stroke(STROKE))
-            partial.reset()
-            measure.getSegment(0f, measure.length * trail, partial, true)
-            drawPath(partial, Brand.Mint, style = Stroke(STROKE, cap = StrokeCap.Round))
-            if (dot > 0f) drawCircle(Color.White, radius = 4.5f * dot, center = Offset(43f, 25f))
+    Box(modifier, contentAlignment = Alignment.Center) {
+        SpinningCookie(
+            size = 220.dp,
+            color = Brand.VioletSoft,
+            modifier = Modifier.graphicsLayer {
+                scaleX = icon
+                scaleY = icon
+                alpha = icon
+            },
+            periodMs = 14000,
+        )
+        Canvas(
+            Modifier.size(112.dp).graphicsLayer {
+                scaleX = 0.5f + 0.5f * icon
+                scaleY = 0.5f + 0.5f * icon
+                rotationZ = -18f * (1f - icon)
+                alpha = icon
+            },
+        ) {
+            scale(size.minDimension / LOGO_SIZE, pivot = Offset.Zero) {
+                drawRoundRect(Brand.Violet, size = Size(LOGO_SIZE, LOGO_SIZE), cornerRadius = CornerRadius(20f))
+                partial.reset()
+                measure.getSegment(0f, measure.length * trail, partial, true)
+                drawPath(partial, Color.White, style = Stroke(STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                if (dot > 0f) drawCircle(Brand.Lime, radius = 5.5f * dot, center = Offset(46f, 45f))
+            }
         }
     }
 }
 
 private const val LOGO_SIZE = 64f
-private const val STROKE = 3.5f
-private const val PAD_PATH = "M20,17h24a8,8 0,0 1,8 8v14a8,8 0,0 1,-8 8h-24a8,8 0,0 1,-8 -8v-14a8,8 0,0 1,8 -8z"
-private const val TRAIL_PATH = "M20,39C27,39 30,27 41,25"
+private const val STROKE = 6.5f
+private const val M_PATH = "M18,45V21l14,15 14,-15v24"
 
 private const val ICON_MS = 450
 private const val TRAIL_DELAY_MS = 300L

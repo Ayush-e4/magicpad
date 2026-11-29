@@ -1,7 +1,6 @@
 package app.magicpad.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.magicpad.pad.stripAlignment
+import app.magicpad.ui.Brand
 
 /**
  * A small landscape phone with six spots (left/right × top/middle/bottom). Tap one to put
@@ -34,16 +34,15 @@ fun StripPositionPicker(
     place: StripPlace,
     onPick: (StripSide, StripPlace) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .aspectRatio(PHONE_RATIO)
-                .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                .border(3.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(22.dp))
-                .padding(10.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(Brand.PadBlack)
+                .padding(12.dp)
                 .selectableGroup(),
         ) {
             for (s in StripSide.entries) {
@@ -52,7 +51,7 @@ fun StripPositionPicker(
                     Box(
                         Modifier
                             .align(stripAlignment(s, p))
-                            .size(width = 40.dp, height = SPOT_HEIGHT)
+                            .size(width = 44.dp, height = SPOT_HEIGHT)
                             .clip(RoundedCornerShape(12.dp))
                             .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(s, p) }),
                         contentAlignment = Alignment.Center,
@@ -63,8 +62,8 @@ fun StripPositionPicker(
             }
         }
         Text(
-            "${side.label} · ${place.label}",
-            style = MaterialTheme.typography.labelMedium,
+            "${side.label} side, ${place.label.lowercase()}",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -74,19 +73,19 @@ fun StripPositionPicker(
 @Composable
 private fun MiniStrip() {
     Column(
-        Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 4.dp, vertical = 4.dp),
+        Modifier.clip(RoundedCornerShape(50)).background(Brand.Lime).padding(horizontal = 6.dp, vertical = 5.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        repeat(4) { Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onPrimary)) }
+        repeat(4) { Box(Modifier.size(5.dp).clip(CircleShape).background(Brand.LimeInk)) }
     }
 }
 
 @Composable
 private fun Spot() {
-    Box(Modifier.size(14.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape))
+    Box(Modifier.size(18.dp).clip(CircleShape).background(Brand.PadSurfaceHigh))
 }
 
-private const val PHONE_RATIO = 2.1f
+private const val PHONE_RATIO = 1.9f
 
 /** Three spots stack on each side without overlapping, even at the drawing's 320 dp width. */
-private val SPOT_HEIGHT = 38.dp
+private val SPOT_HEIGHT = 46.dp
